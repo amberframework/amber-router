@@ -115,7 +115,7 @@ result.params # => {"post_name" => "my_trip_to_kansas"}
 `crystal-alpha run examples/benchmark.cr --release` compares this router with [radix](https://github.com/luislavena/radix) (radix is a development dependency: run `minecart install` first). The benchmark's cases show where each router is quicker:
 
 - Amber Router is quicker on long path segments.
-- radix is quicker on a bare root path, on catch-all routes, and on paths with many segments or many variables.
+- radix is quicker on the single-segment `/get/` route, on catch-all routes, and on paths with many segments or many variables.
 - The other cases are close, and which one wins changes from run to run.
 
 Absolute numbers depend on your machine and Crystal version, so run the benchmark yourself before you choose. A pull request that changes the router's speed includes the benchmark's output.
