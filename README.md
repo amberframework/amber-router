@@ -31,7 +31,7 @@ dependencies:
     version: 0.4.4
 ```
 
-Then run `shards install`.
+Then run `minecart install`.
 
 ## How a path finds its route
 
@@ -47,7 +47,7 @@ flowchart LR
   class R hit
 ```
 
-Routes that share a start share a branch, so a lookup walks one path down the tree instead of testing every route. Where two routes could match, the one added first wins.
+Routes share common prefixes. Lookup explores compatible branches and collects the matches. When several routes match, `find` returns the one added first.
 
 ## Usage
 
@@ -62,7 +62,7 @@ route_set.add "/get/users/:id", :users
 route_set.add "/get/users/:id/books", :users_books
 
 # A `*` at the start of a segment indicates a glob parameter
-route_set.add "/get/users/comments/*date_range"
+route_set.add "/get/users/comments/*date_range", :comments
 
 # Supports storing multiple named arguments at the same position
 route_set.add "/get/users/:user_id/books/:23", :user_book
@@ -78,15 +78,17 @@ route_set.add "/get/posts/*post_name/comments", :wordpress_style
 # Supports match-all globs.
 route_set.add "/get/*", :catch_all
 
+# Use a separate route set so the catch-all cannot mask a failed constraint.
+constrained = Amber::Router::RouteSet(Symbol).new
 # Supports `Regex` based argument constraints
-route_set.add "/get/posts/:page", :user_path, {"page" => /\d+/}
-route_set.add "/get/test/:id", :user_path, {"id" => /foo_\d/}
+constrained.add "/get/posts/:page", :user_path, {"page" => /\d+/}
+constrained.add "/get/test/:id", :user_path, {"id" => /foo_\d/}
 
-route_set.find("/get/posts/1").found? # => true
-route_set.find("/get/posts/foo").found? # => false
+constrained.find("/get/posts/1").found? # => true
+constrained.find("/get/posts/foo").found? # => false
 
-route_set.find("/get/test/foo_7").found? # => true
-route_set.find("/get/test/foo_").found? # => false
+constrained.find("/get/test/foo_7").found? # => true
+constrained.find("/get/test/foo_").found? # => false
 
 # Supports returning an array of matches.
 # Allows using custom logic based on each route's payload
@@ -110,7 +112,7 @@ result.params # => {"post_name" => "my_trip_to_kansas"}
 
 ## Performance
 
-`crystal run examples/benchmark.cr --release` compares this router with [radix](https://github.com/luislavena/radix) (radix is a development dependency: run `shards install` first). The benchmark's cases show where each router is quicker:
+`crystal-alpha run examples/benchmark.cr --release` compares this router with [radix](https://github.com/luislavena/radix) (radix is a development dependency: run `minecart install` first). The benchmark's cases show where each router is quicker:
 
 - Amber Router is quicker on long path segments.
 - radix is quicker on a bare root path, on catch-all routes, and on paths with many segments or many variables.

@@ -20,14 +20,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Refresh apt package index
-        # install-crystal runs apt-get install without an update, so a stale
-        # runner image index 404s on superseded packages.
-        run: sudo apt-get update
-      - uses: crystal-lang/install-crystal@d8ef131ecec0352ce0e39b81b0a6d95def58fe2f # v1
-        with:
-          crystal: 1.22.1
+      - name: Install crystal-alpha from a pinned tap and verified bottles
+        env:
+          COMPILER_TAP_COMMIT: 0f9253ae5b38c046ae06eebb09461812cb59d69a
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          # Keep the API data the check read for the install that follows.
+          HOMEBREW_API_AUTO_UPDATE_SECS: "86400"
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          tap=crimson-knight/agent-crystal
+          brew tap "$tap"
+          repo=$(brew --repo "$tap")
+          git -C "$repo" fetch --quiet origin "$COMPILER_TAP_COMMIT"
+          git -C "$repo" checkout --quiet --detach "$COMPILER_TAP_COMMIT"
+          test "$(git -C "$repo" rev-parse HEAD)" = "$COMPILER_TAP_COMMIT"
+          brew trust --tap "$tap"
+          formula="$tap/agent-crystal"
+          brew deps --full-name "$formula" > "$RUNNER_TEMP/compiler-deps"
+          mapfile -t deps < "$RUNNER_TEMP/compiler-deps"
+          brew info --json=v2 "$formula" "${deps[@]}" | ruby -rjson -e 'JSON.parse(STDIN.read)["formulae"].each { |f| version = f["versions"]["stable"]; version += "_#{f["revision"]}" if f["revision"].to_i > 0; puts [f["name"], version, f.dig("bottle", "stable", "files", "x86_64_linux", "sha256")].join(" ") }' | LC_ALL=C sort > "$RUNNER_TEMP/resolved-toolchain.txt"
+          diff -u .github/compiler-bottles.txt "$RUNNER_TEMP/resolved-toolchain.txt"
+          brew install --force-bottle "$formula"
+          # Again after the install: what was poured.
+          brew info --json=v2 --installed | ruby -rjson -e 'JSON.parse(STDIN.read)["formulae"].each { |f| i = f["installed"].first; sha = i["poured_from_bottle"] ? f.dig("bottle", "stable", "files", "x86_64_linux", "sha256") : "built-from-source"; puts [f["name"], i["version"], sha].join(" ") }' | LC_ALL=C sort > "$RUNNER_TEMP/installed-toolchain.txt"
+          diff -u .github/compiler-bottles.txt "$RUNNER_TEMP/installed-toolchain.txt"
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
       - name: Check formatting
-        run: crystal tool format --check src spec examples
+        run: crystal-alpha tool format --check src spec examples
       - name: Run the specs
-        run: crystal spec
+        run: crystal-alpha spec
