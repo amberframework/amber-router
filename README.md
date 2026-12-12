@@ -122,7 +122,7 @@ Absolute numbers depend on your machine and Crystal version, so run the benchmar
 
 ## Contributing
 
-Amber Router follows [Amber's contributor process](.github/CONTRIBUTING.md): start from an issue, comment `/claim` on it, then open a pull request that says `Closes #N`. A check on every pull request reads that link. [Questions and help](.github/SUPPORT.md) go to Discord or Discussions, and [security problems](.github/SECURITY.md) go to private reporting.
+Amber Router follows [Amber's contributor process](.github/CONTRIBUTING.md). Discuss your plan on the issue and link it from your pull request. [Questions and help](.github/SUPPORT.md) go to Discord or Discussions, and [security problems](.github/SECURITY.md) go to private reporting.
 
 ## Contributors
 
