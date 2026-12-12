@@ -15,13 +15,13 @@ Thank you for helping. Amber Router is part of the [Amber](https://github.com/am
 
 | Check | What it does |
 |---|---|
-| CI | Runs the formatter, the build and the specs. |
+| CI | Runs the formatter, amber-lsp on the change, and the specs. The pinned amber-lsp release replaces the old Travis Ameba step. |
 | Pull request links an issue its author claimed | Reads the description. The linked issue must be open, carry the `claimed` label and be assigned to the author. |
 
 ## How claims work
 
 - `/claim` assigns you and adds the `claimed` label, when nobody holds the issue.
-- `/release` gives the claim up (the holder or a maintainer).
+- `/release` removes your own assignment. Maintainers with write access use `/release-all` to release everyone.
 - A claimed issue stays with its holder. To help, ask on the issue.
 
 ## Pins and checksums
@@ -34,8 +34,8 @@ Ask in [Discord](https://discord.gg/vwvP5zakSn) or [Discussions](https://github.
 
 ## Pull request inputs
 
-Under `## Issue`, write `Closes #N` or `Part of #N` for each of up to ten distinct issues in this repository. For a typo or broken link, use `No issue:` followed by at least three words on the same line. A reason never overrides a linked issue in that section. Dependabot is exempt.
+Under `## Issue`, write `Closes #N` or `Part of #N` for each of up to ten distinct issues in this repository. For a typo or broken link, use `No issue:` followed by at least three words on the same line. A reason never overrides a linked issue anywhere in the description. Dependabot is exempt.
 
-Use one command per comment. Retry `/claim` if assignment succeeds but the label is missing. A holder's `/release` removes only their assignment. A maintainer with write access who is not a holder can release all assignments. Retry an interrupted release with `/release`.
+Use one command per comment. GitHub queues up to 100 waiting jobs per issue. Check current state before retrying a canceled command. Arrival order can differ from comment order. A linked issue must have exactly one assignee. Resolve multiple assignments before submitting a pull request. Retry `/claim` if assignment succeeds but the label is missing. A holder's `/release` removes only their assignment. Only a maintainer with write access can use `/release-all` to release everyone. Check current ownership before retrying an interrupted command.
 
 Run `node --test .github/contributor.test.cjs` from the repository root with Node.js and Ruby to exercise both workflow scripts against simulated GitHub responses.

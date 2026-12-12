@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install crystal-alpha from a pinned tap and verified bottles
         env:
           COMPILER_TAP_COMMIT: 0f9253ae5b38c046ae06eebb09461812cb59d69a
@@ -48,5 +49,18 @@ jobs:
 
       - name: Check formatting
         run: crystal-alpha tool format --check src spec examples
+      # Amber's current linter replaces the old Travis Ameba step.
+      - name: Lint with amber-lsp
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/amber-cli.tar.gz"
+          curl -fsSL https://github.com/amberframework/amber_cli/releases/download/v2.0.25/amber_cli-linux-x86_64.tar.gz -o "$archive"
+          echo "1a41f25c01319eb042b2499afa6db8d2656df0bf9c92181d6b85c5b15ad0ce29  $archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/amber-tools"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/amber-tools"
+          "$RUNNER_TEMP/amber-tools/amber-lsp" check --since "$BASE_SHA" --root "$GITHUB_WORKSPACE"
       - name: Run the specs
         run: crystal-alpha spec
