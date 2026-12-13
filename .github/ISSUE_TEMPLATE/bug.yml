@@ -1,4 +1,4 @@
-name: Bug
+name: Bug report
 description: Amber Router does something it should not, or fails to do what its docs say.
 labels: ["kind:bug"]
 body:
