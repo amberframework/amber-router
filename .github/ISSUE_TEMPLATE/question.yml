@@ -1,0 +1,11 @@
+name: Documentation question
+description: Report a gap in a guide after checking the support resources.
+labels: ["kind:question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What does the guide leave unclear?
+      description: Link the guide and describe the missing step or example. Use public sample data.
+    validations:
+      required: true

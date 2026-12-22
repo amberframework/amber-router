@@ -1,8 +1,26 @@
-# Amber/Router [![CI](https://github.com/amberframework/amber-router/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/amberframework/amber-router/actions/workflows/ci.yml) [![Latest Release](https://img.shields.io/github/release/amberframework/amber-router.svg)](https://github.com/amberframework/amber-router/releases)
+<a href="#install">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-dark.svg">
+  <img src="docs/brand/hero-light.svg" width="100%" alt="Amber Router: find the route, name the params. Three hikers look over a landscape of roads that fork toward distant towns. Beside them a panel types route_set.find on the path /get/users/3/books and shows that it was found, with the payload users_books and the parameter id equal to 3.">
+</picture>
+</a>
 
-A tree based url router with a similar API interface to [radix](https://github.com/luislavena/radix).
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/badges-dark.svg">
+    <img src="docs/brand/badges-light.svg" alt="Tree-based. Named params and globs. Regex constraints. MIT license.">
+  </picture>
+</p>
 
-## Installation
+<p align="center">
+  <b>Amber Router is a tree-based URL router for Crystal.</b><br>
+  Add routes with named parameters, globs and regex constraints, then ask which one matches a path. The API is close to <a href="https://github.com/luislavena/radix">radix</a>.
+</p>
+
+> [!NOTE]
+> Amber V2 has its own router built into the framework and does not depend on this shard. Amber 1.x used Amber Router. Use this shard when a Crystal program of your own needs a small, standalone URL router.
+
+## Install
 
 Add this to your application's `shard.yml`:
 
@@ -10,7 +28,26 @@ Add this to your application's `shard.yml`:
 dependencies:
   amber_router:
     github: amberframework/amber-router
+    version: 0.4.4
 ```
+
+Then run `minecart install`.
+
+## How a path finds its route
+
+```mermaid
+flowchart LR
+  P["/get/users/3/books"] --> T{"route tree"}
+  T -->|"/get"| U["users"]
+  U -->|":id"| I["3"]
+  I -->|"/books"| R(["payload :users_books<br/>params id = 3"])
+  classDef amber fill:#FFF0D7,stroke:#A93D08,color:#211914
+  classDef hit fill:#A93D08,stroke:#A93D08,color:#FFF9EF
+  class P,T,U,I amber
+  class R hit
+```
+
+Routes share common prefixes. Lookup explores compatible branches and collects the matches. When several routes match, `find` returns the one added first.
 
 ## Usage
 
@@ -25,7 +62,7 @@ route_set.add "/get/users/:id", :users
 route_set.add "/get/users/:id/books", :users_books
 
 # A `*` at the start of a segment indicates a glob parameter
-route_set.add "/get/users/comments/*date_range"
+route_set.add "/get/users/comments/*date_range", :comments
 
 # Supports storing multiple named arguments at the same position
 route_set.add "/get/users/:user_id/books/:23", :user_book
@@ -41,15 +78,17 @@ route_set.add "/get/posts/*post_name/comments", :wordpress_style
 # Supports match-all globs.
 route_set.add "/get/*", :catch_all
 
+# Use a separate route set so the catch-all cannot mask a failed constraint.
+constrained = Amber::Router::RouteSet(Symbol).new
 # Supports `Regex` based argument constraints
-route_set.add "/get/posts/:page", :user_path, {"page" => /\d+/}
-route_set.add "/get/test/:id", :user_path, {"id" => /foo_\d/}
+constrained.add "/get/posts/:page", :user_path, {"page" => /\d+/}
+constrained.add "/get/test/:id", :user_path, {"id" => /foo_\d/}
 
-route_set.find("/get/posts/1").found? # => true
-route_set.find("/get/posts/foo").found? # => false
+constrained.find("/get/posts/1").found? # => true
+constrained.find("/get/posts/foo").found? # => false
 
-route_set.find("/get/test/foo_7").found? # => true
-route_set.find("/get/test/foo_").found? # => false
+constrained.find("/get/test/foo_7").found? # => true
+constrained.find("/get/test/foo_").found? # => false
 
 # Supports returning an array of matches.
 # Allows using custom logic based on each route's payload
@@ -73,47 +112,29 @@ result.params # => {"post_name" => "my_trip_to_kansas"}
 
 ## Performance
 
-`crystal run examples/benchmark.cr --release` produces a comparison of this router and [radix](https://github.com/luislavena/radix). As of now, this is the comparison:
+`crystal-alpha run examples/benchmark.cr --release` compares this router with [radix](https://github.com/luislavena/radix) (radix is a development dependency: run `minecart install` first). The benchmark's cases show where each router is quicker:
 
-```text
-$ crystal run examples/benchmark.cr --release
+- Amber Router is quicker on long path segments.
+- radix is quicker on the single-segment `/get/` route, on catch-all routes, and on paths with many segments or many variables.
+- The other cases are close, and which one wins changes from run to run.
 
-/get/
-amber_router: root   4.90M (203.95ns) (± 2.77%)  385B/op   1.16× slower
-       radix: root   5.70M (175.37ns) (± 3.84%)  224B/op        fastest
-
-/get/books/23/chapters
-amber_router: deep   1.75M (571.75ns) (± 4.36%)  915B/op        fastest
-       radix: deep   1.50M (668.47ns) (± 4.31%)  544B/op   1.17× slower
-
-/get/books/23/pages
-amber_router: wrong   2.64M (378.30ns) (± 5.51%)  593B/op        fastest
-       radix: wrong   1.74M (573.41ns) (± 2.84%)  464B/op   1.52× slower
-
-/get/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q/r/s/t/u/v/w/x/y/z
-amber_router: many segments 501.49k (  1.99µs) (± 2.83%)  4.03kB/op   4.01× slower
-       radix: many segments   2.01M (496.78ns) (± 3.32%)    353B/op        fastest
-
-/get/var/2/3/4/5/6/7/8/9/0/1/2/3/4/5/6/7/8/9/0/1/2/3/4/5/6
-amber_router: many variables 314.33k (  3.18µs) (± 3.33%)  6.05kB/op   1.41× slower
-       radix: many variables 442.56k (  2.26µs) (± 2.14%)  2.73kB/op        fastest
-
-/get/foobarbizfoobarbizfoobarbizfoobarbizfoobarbizbat/3
-amber_router: long segments   1.95M (512.99ns) (± 2.24%)  786B/op        fastest
-       radix: long segments   1.12M (891.73ns) (± 2.41%)  576B/op   1.74× slower
-
-/post/products/23/reviews/
-amber_router: catchall route   2.52M (396.60ns) (± 4.75%)  704B/op   1.49× slower
-       radix: catchall route   3.75M (266.85ns) (± 1.80%)  401B/op        fastest
-
-/put/products/Winter-Windproof-Trapper-Hat/dp/B01J7DAMCQ
-globs with suffix match   1.33M (749.41ns) (± 1.85%)  1.25kB/op  fastest
-
-Route constraints
-   route with a valid constraint   1.88M (531.64ns) (± 1.56%)  786B/op   1.43× slower
-route with an invalid constraint   2.68M (372.50ns) (± 2.22%)  497B/op        fastest
-```
+Absolute numbers depend on your machine and Crystal version, so run the benchmark yourself before you choose. A pull request that changes the router's speed includes the benchmark's output.
 
 ## Contributing
 
-Contributions are welcome. Please fork the repository, commit changes on a branch, and then open a pull request. Please include the output of `examples/benchmark.cr` as an update to this readme.
+Amber Router follows [Amber's contributor process](.github/CONTRIBUTING.md). Discuss your plan on the issue and link it from your pull request. [Questions and help](.github/SUPPORT.md) go to Discord or Discussions, and [security problems](.github/SECURITY.md) go to private reporting.
+
+## Contributors
+
+Created by [Robert L Carpenter](https://github.com/robacarp). Part of the [Amber Framework](https://amberframework.org).
+
+[MIT license](LICENSE)
+
+<p align="center">
+<a href="https://amberframework.org">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/amber-lockup-dark.svg">
+  <img src="docs/brand/amber-lockup-light.svg" height="64" alt="Amber Framework">
+</picture>
+</a>
+</p>
