@@ -1,0 +1,53 @@
+name: CI
+
+# The specs need no dependency: the router uses only Crystal's standard
+# library. `examples/benchmark.cr` needs radix (a development dependency) and
+# is run by hand.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CRYSTAL_IMAGE: crystallang/crystal:1.21.0@sha256:32b7b908a8c3625ebd629053daf48b6f469deaf74aeb71ad101895096b1665fa
+
+jobs:
+  specs:
+    name: Format, lint and specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check formatting
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo "$CRYSTAL_IMAGE"
+          crystal tool format --check src spec examples
+      - name: Run the specs
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo "$CRYSTAL_IMAGE"
+          crystal spec
+      # Amber's current linter replaces the Ameba step of the Travis build.
+      # It checks the files a pull request changes.
+      - name: Lint with amber-lsp
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/amber-cli.tar.gz"
+          curl -fsSL https://github.com/amberframework/amber_cli/releases/download/v2.0.25/amber_cli-linux-x86_64.tar.gz -o "$archive"
+          echo "1a41f25c01319eb042b2499afa6db8d2656df0bf9c92181d6b85c5b15ad0ce29  $archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/amber-tools"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/amber-tools"
+          "$RUNNER_TEMP/amber-tools/amber-lsp" check --since "$BASE_SHA" --root "$GITHUB_WORKSPACE"
