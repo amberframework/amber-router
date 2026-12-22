@@ -1,4 +1,4 @@
-# Amber/Router [![Build Status](https://travis-ci.org/amberframework/amber-router.svg?branch=master)](https://travis-ci.org/amberframework/amber-router) [![Latest Release](https://img.shields.io/github/release/amberframework/amber-router.svg)](https://github.com/amberframework/amber-router/releases)
+# Amber/Router [![CI](https://github.com/amberframework/amber-router/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/amberframework/amber-router/actions/workflows/ci.yml) [![Latest Release](https://img.shields.io/github/release/amberframework/amber-router.svg)](https://github.com/amberframework/amber-router/releases)
 
 A tree based url router with a similar API interface to [radix](https://github.com/luislavena/radix).
 
