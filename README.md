@@ -1,7 +1,7 @@
 <a href="#install">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-dark.svg">
-  <img src="docs/brand/hero-light.svg" width="100%" alt="Amber Router: find the route, name the params. Grant stands at a railway junction at night, his hand on the switch lever. Beside them a panel types route_set.find on the path /get/users/3/books and shows that it was found, with the payload users_books and the parameter id equal to 3.">
+  <img src="docs/brand/hero-light.svg" width="100%" alt="Amber Router: find the route, name the params. Grant stands at a railway junction at night, his hand on the switch lever. Beside him a panel types route_set.find on the path /get/users/3/books and shows that it was found, with the payload users_books and the parameter id equal to 3.">
 </picture>
 </a>
 
